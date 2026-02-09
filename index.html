@@ -1,0 +1,690 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.3">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">import React, { useState, useEffect } from 'react';</p>
+<p class="p1">import {<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>User,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>Target,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>MessageSquare,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>FileText,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>PlusCircle,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ClipboardList,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>RefreshCw,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronRight,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronLeft,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>CheckCircle2,<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>AlertCircle,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Clock,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>TrendingUp,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>BrainCircuit,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Pencil,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ExternalLink,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>BookOpen,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Share2,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ShieldAlert,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>ChevronDown,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Download,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Copy,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Lock,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>MessagesSquare,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Printer,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>Info,</p>
+<p class="p1"><span class="Apple-converted-space">  </span>FileDown</p>
+<p class="p1">} from 'lucide-react';</p>
+<p class="p2"><br></p>
+<p class="p1">// --- AI Service with Exponential Backoff ---</p>
+<p class="p1">const generateStayGuide = async (config) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const apiKey = "";<span class="Apple-converted-space"> </span></p>
+<p class="p2"><span class="Apple-converted-space">  </span></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const finalTrigger = config.trigger === "Other" ? config.customTrigger : config.trigger;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const finalPersona = config.persona === "Other" ? config.customPersona : config.persona;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const finalSentiment = config.sentiment === "Other" ? config.customSentiment : config.sentiment;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const systemPrompt = `</p>
+<p class="p1"><span class="Apple-converted-space">    </span>Identity: You are the Thumbtack Stay Interview AI Coach.<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>Philosophy: Empower managers to conduct meaningful retention conversations through structured safety and tailored insight.</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>Instruction: Generate exactly 7 tailored stay interview questions based on the provided context.<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>Also provide a Recommended Action Plan table with columns: Insight, Controllable Action, Uncontrollable Action.</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>Format the response as JSON.</p>
+<p class="p1"><span class="Apple-converted-space">  </span>`;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const userPrompt = `</p>
+<p class="p1"><span class="Apple-converted-space">    </span>Context:</p>
+<p class="p1"><span class="Apple-converted-space">    </span>- Trigger: ${finalTrigger}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>- Type: ${config.type}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>- Persona: ${finalPersona}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>- Sentiment: ${finalSentiment}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>`;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const payload = {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>contents: [{ parts: [{ text: userPrompt }] }],</p>
+<p class="p1"><span class="Apple-converted-space">    </span>systemInstruction: { parts: [{ text: systemPrompt }] },</p>
+<p class="p1"><span class="Apple-converted-space">    </span>generationConfig: {<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>responseMimeType: "application/json",</p>
+<p class="p1"><span class="Apple-converted-space">        </span>responseSchema: {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>type: "OBJECT",</p>
+<p class="p1"><span class="Apple-converted-space">            </span>properties: {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>openingScript: { type: "STRING" },</p>
+<p class="p1"><span class="Apple-converted-space">                </span>tieredQuestions: {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type: "ARRAY",</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>items: {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>type: "OBJECT",</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>properties: {</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>category: { type: "STRING" },</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>questions: { type: "ARRAY", items: { type: "STRING" } }</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>},</p>
+<p class="p1"><span class="Apple-converted-space">                </span>actionMatrix: {</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type: "ARRAY",</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>items: {</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>type: "OBJECT",</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>properties: {</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>insight: { type: "STRING" },</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>controllable: { type: "STRING" },</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>uncontrollable: { type: "STRING" }</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>},</p>
+<p class="p1"><span class="Apple-converted-space">            </span>required: ["openingScript", "tieredQuestions", "actionMatrix"]</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const fetchWithRetry = async (url, options, retries = 5, delay = 1000) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const response = await fetch(url, options);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if (response.ok) return response;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if (retries &gt; 0 &amp;&amp; (response.status === 429 || response.status &gt;= 500)) {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>await new Promise(resolve =&gt; setTimeout(resolve, delay));</p>
+<p class="p1"><span class="Apple-converted-space">        </span>return fetchWithRetry(url, options, retries - 1, delay * 2);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>throw new Error(`API Request Failed with status ${response.status}`);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} catch (error) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>if (retries &gt; 0) {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>await new Promise(resolve =&gt; setTimeout(resolve, delay));</p>
+<p class="p1"><span class="Apple-converted-space">        </span>return fetchWithRetry(url, options, retries - 1, delay * 2);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>throw error;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const response = await fetchWithRetry(url, {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>method: 'POST',</p>
+<p class="p1"><span class="Apple-converted-space">      </span>headers: { 'Content-Type': 'application/json' },</p>
+<p class="p1"><span class="Apple-converted-space">      </span>body: JSON.stringify(payload)</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const result = await response.json();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const text = result.candidates?.[0]?.content?.parts?.[0]?.text;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (!text) throw new Error("Invalid API response format");</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>return JSON.parse(text);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>} catch (error) {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>console.error("Generation error:", error);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>throw error;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">// --- Constants ---</p>
+<p class="p1">const TRIGGERS = ["90-Day Milestone", "Post-Promotion", "Post-Reorganization", "Annual Check-In", "At-Risk Signal", "Other"];</p>
+<p class="p1">const PERSONAS = ["High Performer / IC", "Recently Promoted / New to Role", "Tenured / Steady Performer", "At-Risk / Showing Disengagement", "New Hire (under 6 months)", "Other"];</p>
+<p class="p1">const SENTIMENTS = ["Energized but stretched", "Quiet/withdrawn recently", "Frustrated with project outcomes", "Unclear on growth path", "Thriving, want to keep momentum", "Other"];</p>
+<p class="p1">const INTERVIEW_TYPES = [</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{ id: 'standard', label: 'Standard (Manager-led)', icon: User },</p>
+<p class="p1"><span class="Apple-converted-space">  </span>{ id: 'skip', label: 'Skip-Level (Boss\'s Boss)', icon: TrendingUp }</p>
+<p class="p1">];</p>
+<p class="p2"><br></p>
+<p class="p1">// --- Components ---</p>
+<p class="p2"><br></p>
+<p class="p1">const StepIndicator = ({ currentStep }) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;div className="flex items-center justify-between mb-8 print:hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>{[1, 2, 3].map((step) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div key={step} className="flex items-center flex-1 text-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className={`w-8 h-8 rounded-full mx-auto flex items-center justify-center font-bold text-xs transition-colors ${</p>
+<p class="p1"><span class="Apple-converted-space">          </span>currentStep &gt;= step ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-400'</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>{step}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{step &lt; 3 &amp;&amp; &lt;div className={`h-0.5 flex-1 mx-2 ${currentStep &gt; step ? 'bg-blue-600' : 'bg-gray-200'}`} /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
+<p class="p1">);</p>
+<p class="p2"><br></p>
+<p class="p1">const ConfidentialityNotice = () =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 shadow-sm mb-8 animate-in fade-in slide-in-from-top-4 duration-500 print:hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;ShieldAlert size={20} className="text-amber-600 flex-shrink-0 mt-0.5" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="space-y-1"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;h4 className="text-sm font-bold text-amber-900 leading-none"&gt;Confidentiality Notice&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;p className="text-[11px] text-amber-800 font-medium leading-relaxed"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>This conversation is private. Escalate immediately if legal or safety concerns are raised.</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>&lt;/div&gt;</p>
+<p class="p1">);</p>
+<p class="p2"><br></p>
+<p class="p1">const ManagerForm = ({ config, setConfig, onGenerate, loading }) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [step, setStep] = useState(1);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const isFormValid = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (step === 1) return config.trigger &amp;&amp; (config.trigger !== "Other" || config.customTrigger.trim()) &amp;&amp; config.type;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (step === 2) return config.persona &amp;&amp; (config.persona !== "Other" || config.customPersona.trim());</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (step === 3) return config.sentiment !== "";</p>
+<p class="p1"><span class="Apple-converted-space">    </span>return true;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="bg-white rounded-3xl shadow-sm p-8 md:p-10 border border-gray-100 max-w-2xl mx-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;StepIndicator currentStep={step} /&gt;</p>
+<p class="p2"><span class="Apple-converted-space">      </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{step === 1 &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="space-y-6 animate-in slide-in-from-right-4 duration-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;label className="block text-sm font-bold text-gray-700 mb-4 flex items-center gap-2 uppercase tracking-wider"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Clock size={16} className="text-blue-600" /&gt; 1. Select Trigger</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="grid grid-cols-2 gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{TRIGGERS.map(t =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>key={t}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; setConfig({ ...config, trigger: t })}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className={`px-4 py-4 text-sm rounded-xl border text-left transition-all ${</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>config.trigger === t ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold' : 'border-gray-200 hover:border-blue-200 text-gray-600'</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>}`}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>{t}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{config.trigger === "Other" &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>type="text"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>placeholder="Describe trigger..."</p>
+<p class="p1"><span class="Apple-converted-space">                </span>value={config.customTrigger}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>onChange={(e) =&gt; setConfig({...config, customTrigger: e.target.value})}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>className="w-full mt-3 px-4 py-2 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"</p>
+<p class="p1"><span class="Apple-converted-space">              </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;label className="block text-sm font-bold text-gray-700 mb-4 uppercase tracking-wider"&gt;Interview Type&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="grid grid-cols-2 gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{INTERVIEW_TYPES.map(type =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>key={type.id}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; setConfig({ ...config, type: type.label })}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all ${</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>config.type === type.label ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold' : 'border-gray-200 hover:border-blue-200 text-gray-500'</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>}`}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;type.icon className="mb-2" size={20} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span className="text-xs font-semibold"&gt;{type.label}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{step === 2 &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="space-y-6 animate-in slide-in-from-right-4 duration-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;label className="block text-sm font-bold text-gray-700 mb-4 flex items-center gap-2 uppercase tracking-wider"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;User size={16} className="text-blue-600" /&gt; 2. Employee Persona</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="grid grid-cols-1 gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{PERSONAS.map(p =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>key={p}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; setConfig({ ...config, persona: p })}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className={`px-4 py-4 text-sm rounded-xl border text-left transition-all ${</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>config.persona === p ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold' : 'border-gray-200 hover:border-blue-200 text-gray-600'</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>}`}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>{p}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{config.persona === "Other" &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>type="text"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>placeholder="Describe role/profile..."</p>
+<p class="p1"><span class="Apple-converted-space">                </span>value={config.customPersona}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>onChange={(e) =&gt; setConfig({...config, customPersona: e.target.value})}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>className="w-full mt-3 px-4 py-2 rounded-lg border border-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium"</p>
+<p class="p1"><span class="Apple-converted-space">              </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{step === 3 &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="space-y-6 animate-in slide-in-from-right-4 duration-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;label className="block text-sm font-bold text-gray-700 mb-4 flex items-center gap-2 uppercase tracking-wider"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;MessageSquare size={16} className="text-blue-600" /&gt; 3. Current Sentiment</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;select<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>value={config.sentiment}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>onChange={(e) =&gt; setConfig({...config, sentiment: e.target.value})}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>className="w-full px-4 py-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm appearance-none bg-white shadow-sm font-semibold"</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;option value=""&gt;Select current vibe...&lt;/option&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{SENTIMENTS.map(s =&gt; &lt;option key={s} value={s}&gt;{s}&lt;/option&gt;)}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/select&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="mt-10 flex justify-between gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{step &gt; 1 ? (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button onClick={() =&gt; setStep(step - 1)} className="text-gray-500 font-bold text-sm px-4 hover:text-gray-900 transition-colors"&gt;Back&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>) : &lt;div /&gt;}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{step &lt; 3 ? (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>disabled={!isFormValid()}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>onClick={() =&gt; setStep(step + 1)}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-xl transition-all shadow-lg shadow-blue-100 disabled:opacity-50 uppercase tracking-widest text-xs"</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Continue</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>onClick={onGenerate}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>disabled={loading || !config.sentiment}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-10 py-3 rounded-xl transition-all shadow-lg shadow-blue-100 disabled:bg-gray-300 flex items-center gap-2 uppercase tracking-widest text-xs"</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{loading ? &lt;RefreshCw className="animate-spin" size={18} /&gt; : &lt;MessagesSquare size={18} /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{loading ? 'Building Toolkit...' : 'Generate Toolkit'}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">const ResultViewer = ({ guide, onReset, config }) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [activeTab, setActiveTab] = useState('questions');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [copied, setCopied] = useState(false);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const displayTrigger = config.trigger === "Other" ? config.customTrigger : config.trigger;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const displayPersona = config.persona === "Other" ? config.customPersona : config.persona;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const allQuestions = guide?.tieredQuestions?.flatMap(cat =&gt; cat.questions || []) || [];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handlePrint = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>window.print();</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const downloadStandaloneDoc = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const questionsHtml = allQuestions.map((q, i) =&gt; `</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style="margin-bottom: 20px;"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style="font-weight: 600; font-size: 16px; margin: 0; color: #1e293b;"&gt;${i + 1}. ${q}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>`).join('');</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const matrixRows = (guide.actionMatrix || []).map(row =&gt; `</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;td style="border: 1px solid #cbd5e1; padding: 12px; font-weight: 700;"&gt;${row.insight}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;td style="border: 1px solid #cbd5e1; padding: 12px; color: #334155;"&gt;${row.controllable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;td style="border: 1px solid #cbd5e1; padding: 12px; font-style: italic; color: #64748b;"&gt;${row.uncontrollable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>`).join('');</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const fullHtml = `</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;!DOCTYPE html&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;html&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;meta charset="utf-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;title&gt;Stay Interview Reference - ${displayTrigger}&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;900&amp;display=swap" rel="stylesheet"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>body { font-family: 'Montserrat', sans-serif; line-height: 1.6; color: #0f172a; padding: 40px; max-width: 850px; margin: 0 auto; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.header { border-bottom: 4px solid #2563eb; padding-bottom: 20px; margin-bottom: 30px; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>h1 { font-weight: 900; font-size: 28px; margin: 0; color: #1e293b; text-transform: uppercase; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.meta { display: flex; justify-content: space-between; font-weight: 700; color: #64748b; font-size: 12px; margin-top: 10px; text-transform: uppercase; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.script-box { background: #eff6ff; border-left: 6px solid #2563eb; padding: 20px; margin: 30px 0; border-radius: 4px; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>h2 { font-weight: 800; color: #2563eb; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-top: 40px; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>table { width: 100%; border-collapse: collapse; margin-top: 20px; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>th { background: #f1f5f9; padding: 12px; text-align: left; font-weight: 900; font-size: 11px; text-transform: uppercase; color: #475569; border: 1px solid #cbd5e1; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 10px; color: #94a3b8; font-weight: 700; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>@media print { .no-print { display: none; } }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;body&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="no-print" style="background: #1e293b; color: white; padding: 15px; border-radius: 8px; margin-bottom: 30px; text-align: center;"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style="margin: 0; font-weight: 700; font-size: 14px;"&gt;Coaching Guide Ready! Press &lt;b&gt;Ctrl + P&lt;/b&gt; (or Cmd + P) to Save as PDF.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="header"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h1&gt;Stay Interview Toolkit&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="meta"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;span&gt;Trigger: ${displayTrigger}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;span&gt;Persona: ${displayPersona}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="script-box"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div style="font-size: 11px; font-weight: 900; color: #2563eb; margin-bottom: 8px; text-transform: uppercase;"&gt;Suggested Opening Script&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p style="margin: 0; font-weight: 500; font-size: 18px; color: #1e3a8a;"&gt;"${guide.openingScript}"&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;h2&gt;Interview Reference Questions&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;p style="font-size: 12px; color: #64748b; margin-bottom: 20px;"&gt;Use this list as a guide during your conversation. Log all notes and feedback in the official Google Form tracker.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>${questionsHtml}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div style="page-break-before: always;"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2&gt;Recommended Action Plan&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;table&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th&gt;Insight Uncovered&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th&gt;Manager-led Action&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th&gt;Escalation Point&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;tbody&gt;${matrixRows}&lt;/tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/table&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="footer"&gt;Thumbtack Manager Toolkit • Internal Use Only&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/body&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/html&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>`;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const blob = new Blob([fullHtml], { type: 'text/html' });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const url = URL.createObjectURL(blob);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const link = document.createElement('a');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>link.href = url;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>link.download = `Stay_Interview_Reference_${displayTrigger.replace(/\s+/g, '_')}.html`;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.body.appendChild(link);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>link.click();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.body.removeChild(link);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const copyToClipboard = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const questionsText = allQuestions.map((q, i) =&gt; `${i + 1}. ${q}\n`).join('');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const matrixText = (guide.actionMatrix || []).map(row =&gt; `- Insight: ${row.insight}\n<span class="Apple-converted-space">  </span>Fix: ${row.controllable}\n<span class="Apple-converted-space">  </span>Escalate: ${row.uncontrollable}`).join('\n\n');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const text = `STAY INTERVIEW TOOLKIT\n\nPrepared for: ${displayPersona}\nTrigger: ${displayTrigger}\n\n1. OPENING SCRIPT\n"${guide.openingScript}"\n\n2. QUESTIONS\n${questionsText}\n\n3. RECOMMENDED ACTION PLAN\n${matrixText}`;</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const el = document.createElement('textarea');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>el.value = text;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.body.appendChild(el);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>el.select();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.execCommand('copy');</p>
+<p class="p1"><span class="Apple-converted-space">    </span>document.body.removeChild(el);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setCopied(true);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setTimeout(() =&gt; setCopied(false), 2000);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const getPrefilledUrl = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const baseUrl = "https://docs.google.com/forms/d/e/1FAIpQLSf0ZYrWzdNensiO56FpXgnIVFHuKDz57zZGoayviBeTsdK4CQ/viewform";</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const TYPE_ID = "entry.264105683";<span class="Apple-converted-space">     </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const PERSONA_ID = "entry.359219502"; <span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const QUESTION_IDS = ["entry.1957147871", "entry.1390220802", "entry.435531527", "entry.1635334784", "entry.1081351633", "entry.1090088368", "entry.741519336"];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>const params = new URLSearchParams();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>params.append("usp", "pp_url");</p>
+<p class="p1"><span class="Apple-converted-space">    </span>params.append(TYPE_ID, displayTrigger);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>params.append(PERSONA_ID, displayPersona);</p>
+<p class="p2"><span class="Apple-converted-space">    </span></p>
+<p class="p1"><span class="Apple-converted-space">    </span>allQuestions.forEach((q, index) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>if (QUESTION_IDS[index]) {<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>params.append(QUESTION_IDS[index], `${index + 1}. ${q}\n\n\n`);<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>});</p>
+<p class="p1"><span class="Apple-converted-space">    </span>return `${baseUrl}?${params.toString()}`;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const generatedUrl = getPrefilledUrl();</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in-95 duration-500 font-sans relative"&gt;</p>
+<p class="p2"><span class="Apple-converted-space">      </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{/* EXPORT VIEW (Shown in Print) - CLEAN LIST ONLY */}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div id="pdf-export-content" className="hidden print:block p-12 text-slate-900 bg-white min-h-screen"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="border-b-4 border-blue-600 pb-6 mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h1 className="text-3xl font-black text-slate-900 mb-2"&gt;Stay Interview Reference&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="flex justify-between text-sm font-bold text-slate-500 uppercase tracking-widest"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span&gt;Persona: {displayPersona}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span&gt;Trigger: {displayTrigger}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span&gt;Date: {new Date().toLocaleDateString()}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">          </span></p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="mb-10 bg-slate-50 border border-slate-200 p-8 rounded-xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h3 className="text-xs font-black uppercase tracking-widest text-blue-600 mb-3"&gt;Opening Script&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p className="text-xl font-medium leading-relaxed italic text-slate-700"&gt;"{guide.openingScript}"&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;h2 className="text-xl font-bold text-blue-600 mb-4 border-b border-slate-100 pb-2"&gt;Targeted Retention Questions&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;p className="text-xs text-slate-400 font-medium mb-6"&gt;Conduct the interview using these questions as a guide. Log responses in your Google Form tracker.&lt;/p&gt;</p>
+<p class="p2"><span class="Apple-converted-space">          </span></p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="space-y-4 mb-12"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{allQuestions.map((q, i) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div key={i} className="pb-4 border-b border-slate-50 last:border-0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;p className="text-lg font-semibold text-slate-800"&gt;{i + 1}. {q}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="page-break-before"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h2 className="text-xl font-bold text-blue-600 mb-6 border-b border-slate-100 pb-2"&gt;Recommended Action Plan&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;table className="w-full border-collapse"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;tr className="bg-slate-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                          </span>&lt;th className="border border-slate-300 p-4 text-left text-xs font-black uppercase tracking-wider"&gt;Possible Insight&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                          </span>&lt;th className="border border-slate-300 p-4 text-left text-xs font-black uppercase tracking-wider"&gt;Manager-led Action&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                          </span>&lt;th className="border border-slate-300 p-4 text-left text-xs font-black uppercase tracking-wider"&gt;Escalation Point&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>{(guide.actionMatrix || []).map((row, idx) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                          </span>&lt;tr key={idx}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                              </span>&lt;td className="border border-slate-300 p-4 font-bold text-slate-800 align-top"&gt;{row.insight}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                              </span>&lt;td className="border border-slate-300 p-4 text-slate-600 align-top"&gt;{row.controllable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                              </span>&lt;td className="border border-slate-300 p-4 text-slate-400 italic align-top"&gt;{row.uncontrollable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                          </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/table&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">          </span></p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="mt-12 text-[10px] font-bold text-slate-400 uppercase text-center border-t pt-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>Reference Only • Use Google Form for documentation • Thumbtack Manager Toolkit</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{/* WEB VIEW */}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="print:hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;ConfidentialityNotice /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="p-8 border-b bg-gray-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2 className="text-2xl font-bold text-gray-900 leading-tight"&gt;Framework Ready&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1"&gt;{displayTrigger} • {displayPersona}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="flex flex-wrap gap-2 w-full md:w-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>onClick={downloadStandaloneDoc}<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-blue-700 transition-all shadow-sm group"</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;FileDown size={16} /&gt; Save Reference List</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button onClick={copyToClipboard} className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-gray-200 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-gray-50 transition-all shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{copied ? &lt;CheckCircle2 size={16} className="text-green-600" /&gt; : &lt;Copy size={16} /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{copied ? 'Copied!' : 'Copy to Clipboard'}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button onClick={onReset} title="Restart" className="p-2.5 bg-gray-200 text-gray-600 rounded-xl hover:bg-gray-300 transition-colors flex items-center gap-2 px-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;RefreshCw size={18} /&gt; &lt;span className="text-xs font-bold uppercase tracking-widest"&gt;Reset&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex border-b text-[10px] font-black uppercase tracking-[0.2em] bg-white"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{['questions', 'matrix'].map(tab =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button key={tab} onClick={() =&gt; setActiveTab(tab)} className={`flex-1 py-5 border-b-2 transition-all ${activeTab === tab ? 'border-blue-600 text-blue-600 bg-blue-50/30' : 'border-transparent text-gray-400 hover:text-gray-600'}`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{tab === 'questions' ? 'Coaching Guide' : 'Recommended Action Plan'}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="p-8 max-h-[45vh] overflow-y-auto bg-[#fafafb]"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{activeTab === 'questions' &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="p-6 bg-blue-50 rounded-2xl border-l-4 border-blue-500 text-sm text-gray-700 mb-8 leading-relaxed shadow-sm font-medium"&gt;"{guide.openingScript}"&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{guide.tieredQuestions.map((cat, i) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div key={i} className="border border-gray-100 rounded-2xl overflow-hidden shadow-sm bg-white"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="bg-gray-50/80 px-5 py-3 border-b text-[10px] font-black text-gray-400 uppercase tracking-widest"&gt;{cat.category}&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="divide-y divide-gray-50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{cat.questions.map((q, j) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div key={j} className="p-5 flex items-start gap-4 hover:bg-gray-50/30 transition-colors group"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="mt-1.5 w-2 h-2 rounded-full bg-blue-300 group-hover:scale-125 transition-transform" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p className="text-sm font-semibold text-gray-800 leading-relaxed"&gt;{q}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>{activeTab === 'matrix' &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="overflow-x-auto rounded-2xl border border-gray-100 shadow-sm bg-white"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;table className="w-full text-left text-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;thead className="bg-gray-50 border-b border-gray-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th className="px-6 py-4 font-black text-gray-500 uppercase text-[10px] tracking-widest"&gt;Possible Insight&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th className="px-6 py-4 font-black text-blue-600 uppercase text-[10px] tracking-widest"&gt;Controllable Action&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;th className="px-6 py-4 font-black text-red-400 uppercase text-[10px] tracking-widest"&gt;Uncontrollable (Escalate)&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;tbody className="divide-y divide-gray-50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{(guide.actionMatrix || []).map((row, idx) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;tr key={idx} className="hover:bg-gray-50/50 transition-colors"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;td className="px-6 py-5 font-bold text-gray-800"&gt;{row.insight}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;td className="px-6 py-5 text-gray-600 leading-relaxed"&gt;{row.controllable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;td className="px-6 py-5 text-gray-400 italic text-xs leading-relaxed"&gt;{row.uncontrollable}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/table&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="p-8 bg-gray-900 text-white border-t border-gray-800"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="flex items-center gap-3 mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="p-2 bg-blue-500/20 rounded-lg"&gt;&lt;CheckCircle2 className="text-blue-400" size={24} /&gt;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3 className="text-lg font-bold"&gt;Log Your Session&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="space-y-4 mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;p className="text-lg text-gray-300 leading-relaxed font-medium"&gt;I've prepared your framework! Click below to:&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="flex flex-col gap-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;a href={generatedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex w-full md:w-auto items-center justify-center gap-3 bg-blue-600 hover:bg-blue-500 text-white px-10 py-6 rounded-2xl font-black text-sm uppercase tracking-widest transition-all shadow-2xl shadow-blue-900/40 group active:scale-95"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>Open Tracker &amp; Log Feedback &lt;ExternalLink size={18} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/a&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p className="text-sm text-gray-400 font-medium"&gt;I have pre-filled the interview type and the milestone questions so you are ready to go.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="flex items-start gap-3 text-[11px] text-gray-500 bg-black/20 p-4 rounded-lg"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;ShieldAlert size={14} className="flex-shrink-0 mt-0.5" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;p&gt;Note: Each question sent to the form now includes space underneath for you to type feedback directly.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">};</p>
+<p class="p2"><br></p>
+<p class="p1">export default function App() {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [config, setConfig] = useState({ trigger: '', customTrigger: '', type: 'Standard (Manager-led)', persona: '', customPersona: '', sentiment: '', goals: ['Retention Factors', 'Growth Alignment'] });</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [loading, setLoading] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [guide, setGuide] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [error, setError] = useState(null);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleGenerate = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setLoading(true);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setError(null);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>try {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const result = await generateStayGuide(config);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>if (result) setGuide(result);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>else setError("Connection error. Please check your network.");</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} catch (e) {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>setError("AI Coach is temporarily unavailable. Please refresh.");</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setLoading(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="min-h-screen bg-[#fcfcfd] text-gray-900 font-sans selection:bg-blue-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;style&gt;{`</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&amp;display=swap');</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.font-sans { font-family: 'Montserrat', sans-serif !important; }</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>@media print {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>@page { size: portrait; margin: 15mm; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>body { background: white !important; margin: 0 !important; padding: 0 !important; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.print\\:hidden { display: none !important; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.print\\:block { display: block !important; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>#pdf-export-content { display: block !important; visibility: visible !important; position: relative !important; width: 100% !important; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.page-break-before { page-break-before: always; margin-top: 20pt; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>`}&lt;/style&gt;</p>
+<p class="p2"><span class="Apple-converted-space">      </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{!guide &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="max-w-6xl mx-auto pt-6 px-4 animate-in fade-in slide-in-from-top-4 duration-500"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;ConfidentialityNotice /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;header className="max-w-6xl mx-auto py-12 px-4 flex justify-between items-end print:hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="flex items-center gap-3 mb-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center shadow-2xl shadow-blue-200 rotate-3 transition-transform hover:rotate-0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;MessagesSquare className="text-white" size={28} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;h1 className="text-3xl font-bold tracking-tight text-gray-900 leading-tight"&gt;Stay Interview Toolkit&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;p className="text-gray-500 font-medium text-sm border-l-4 border-blue-600 pl-4 ml-1 max-w-2xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Conduct meaningful retention conversations at the moments that matter most.</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/header&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;main className="max-w-6xl mx-auto px-4 pb-24 print:p-0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{!guide ? (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="animate-in fade-in slide-in-from-bottom-8 duration-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="text-center mb-10 max-w-2xl mx-auto space-y-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h2 className="text-2xl font-bold text-gray-900"&gt;Get Your Coaching Framework&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;p className="text-gray-500 text-sm leading-relaxed font-medium"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>Enter employee context and receive milestone-specific questions for effective stay interviews.</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;ManagerForm config={config} setConfig={setConfig} onGenerate={handleGenerate} loading={loading} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{error &amp;&amp; &lt;div className="max-w-2xl mx-auto mt-6 p-4 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm font-bold flex items-center gap-2 animate-in slide-in-from-top-2"&gt;&lt;AlertCircle size={18} /&gt; {error}&lt;/div&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;ResultViewer guide={guide} config={config} onReset={() =&gt; setGuide(null)} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/main&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;footer className="max-w-6xl mx-auto pb-12 px-4 border-t border-gray-100 pt-8 flex justify-between items-center opacity-40 grayscale print:hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="text-[10px] font-black uppercase tracking-widest text-blue-900"&gt;Thumbtack Manager Toolkit&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="text-[10px] font-bold text-gray-400"&gt;© 2025 THUMBTACK INTERNAL TOOL&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/footer&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+</body>
+</html>
